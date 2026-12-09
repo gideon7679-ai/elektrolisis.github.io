@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Elektrokimia: Pilih Anoda dan Katoda</title>
+<style>
+:root{--bg:#eef2f4;--ink:#16252d;--mut:#51646e;--card:#fff;--line:#c9d5db;--an:#2f6f8f;--ka:#b4532a;--ok:#1f7a4d}
+@media(prefers-color-scheme:dark){:root{--bg:#10191e;--ink:#e6eef2;--mut:#93a7b1;--card:#17232a;--line:#2b3c45;--an:#6fb6d6;--ka:#e58a5f;--ok:#58c28b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+h1{font:700 2rem/1.15 Georgia,serif;margin:0 0 4px}
+h2{font:700 1.15rem/1.3 Georgia,serif;margin:0 0 8px}
+.sub,.mut{color:var(--mut)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.grid .card{margin:0}
+label{display:block;font-weight:600;margin:8px 0 4px}
+select,input[type=range]{width:100%}
+select{padding:8px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+button{font:inherit;font-weight:600;padding:10px 18px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.p{background:var(--ok);border-color:var(--ok);color:#fff}
+button.p.stop{background:var(--ka);border-color:var(--ka)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.tabs{display:flex;gap:8px;margin:16px 0}
+.tabs button[aria-selected=true]{background:var(--an);border-color:var(--an);color:#fff}
+.btns{display:flex;gap:8px;margin-top:14px}
+.big{font:700 2.6rem/1 Georgia,serif}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.85rem;font-weight:600}
+.an{background:color-mix(in srgb,var(--an) 20%,transparent);color:var(--an)}
+.ka{background:color-mix(in srgb,var(--ka) 20%,transparent);color:var(--ka)}
+.ok{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
+.warn{color:var(--ka);font-weight:600;margin:10px 0 0}
+svg{width:100%;height:auto;display:block}
+.wire{stroke:var(--ink);stroke-width:3;fill:none}
+.e{fill:#e8c200}
+.st{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:3px 0;font-size:.95rem}
+#exp li{margin:6px 0}
+code{font-family:Consolas,monospace}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--an);outline-offset:2px}
+.bub{animation:rise 2s linear infinite}
+@keyframes rise{from{transform:translateY(0);opacity:.95}to{transform:translateY(-85px);opacity:0}}
+svg:not(.run) .bub{animation-play-state:paused;opacity:0}
+@media(prefers-reduced-motion:reduce){.bub{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Lab Elektrokimia</h1>
+<p class="sub">Pilih anoda dan katoda, tekan Mulai, lalu amati dan baca penjelasannya. Tekan Hentikan kapan saja.</p>
+<div class="tabs" role="tablist">
+  <button role="tab" id="tv" aria-selected="true">Sel Volta</button>
+  <button role="tab" id="te" aria-selected="false">Elektrolisis</button>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <div id="cv">
+      <label for="an">Anoda (−), tempat oksidasi</label><select id="an"></select>
+      <label for="ka">Katoda (+), tempat reduksi</label><select id="ka"></select>
+      <p class="mut" style="margin:10px 0 0">Larutan 1 M, volume 100 mL per gelas, hambatan beban 10 Ω.</p>
+    </div>
+    <div id="ce" hidden>
+      <label for="ely">Elektrolit</label><select id="ely"></select>
+      <label for="ea">Anoda (+)</label>
+      <select id="ea"><option value="C">Karbon (inert)</option><option value="Cu">Tembaga (aktif)</option><option value="Ni">Nikel (aktif)</option></select>
+      <label for="ek">Katoda (−)</label>
+      <select id="ek"><option value="C">Karbon (inert)</option><option value="Cu">Tembaga (benda yang disepuh)</option></select>
+      <label for="cur">Kuat arus: <b id="curv"></b> A</label>
+      <input id="cur" type="range" min="0.5" max="5" step="0.5" value="2">
+    </div>
+    <div class="btns"><button class="p" id="go">Mulai percobaan</button><button id="rs">Reset</button></div>
+    <p class="warn" id="warn" role="status"></p>
+  </div>
+  <div class="card"><div class="mut" id="bl"></div><div class="big" id="big"></div><div id="stats" style="margin-top:10px"></div></div>
+</div>
+
+<div class="card">
+<svg id="sv" viewBox="0 0 720 340" role="img" aria-label="Diagram sel Volta">
+  <rect x="60" y="150" width="200" height="160" rx="8" fill="none" stroke="var(--mut)" stroke-width="3"/>
+  <rect x="460" y="150" width="200" height="160" rx="8" fill="none" stroke="var(--mut)" stroke-width="3"/>
+  <rect id="s1" x="63" y="190" width="194" height="117" fill="#9fc5d6" opacity=".3"/>
+  <rect id="s2" x="463" y="190" width="194" height="117" fill="#9fc5d6" opacity=".3"/>
+  <rect id="dep" x="534" y="190" width="38" height="90" fill="#888" stroke="none"/>
+  <rect id="el1" x="140" y="90" width="26" height="190" fill="#888"/>
+  <rect id="el2" x="540" y="90" width="26" height="190" fill="#888"/>
+  <path d="M110 190 V130 H610 V190" fill="none" stroke="var(--mut)" stroke-width="16" stroke-linecap="round" opacity=".5"/>
+  <text x="360" y="136" text-anchor="middle" fill="var(--ink)" font-size="13">jembatan garam</text>
+  <path class="wire" d="M153 90 V40 H300 M420 40 H553 V90"/>
+  <circle cx="360" cy="40" r="38" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+  <text id="vm" x="360" y="46" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">0.00 V</text>
+  <g id="g1"></g>
+  <text x="153" y="82" text-anchor="middle" font-weight="700" font-size="15" fill="var(--an)">anoda −</text>
+  <text x="553" y="82" text-anchor="middle" font-weight="700" font-size="15" fill="var(--ka)">katoda +</text>
+  <text id="l1" x="160" y="332" text-anchor="middle" fill="var(--ink)" font-size="14"></text>
+  <text id="l2" x="560" y="332" text-anchor="middle" fill="var(--ink)" font-size="14"></text>
+</svg>
+<svg id="se" viewBox="0 0 720 320" role="img" aria-label="Diagram elektrolisis" hidden>
+  <rect x="150" y="140" width="420" height="150" rx="8" fill="none" stroke="var(--mut)" stroke-width="3"/>
+  <rect id="sol" x="153" y="180" width="414" height="107" fill="#cfe3ee" opacity=".55"/>
+  <rect id="depE" x="257" y="180" width="30" height="90" fill="none"/>
+  <rect id="elk" x="260" y="80" width="24" height="190" fill="#3b3b3b"/>
+  <rect id="ela" x="436" y="80" width="24" height="190" fill="#3b3b3b"/>
+  <path class="wire" d="M272 80 V40 H300 M420 40 H448 V80"/>
+  <rect x="300" y="22" width="120" height="36" rx="4" fill="var(--card)" stroke="var(--ink)" stroke-width="3"/>
+  <text x="316" y="46" font-size="20" font-weight="700" fill="var(--an)">−</text>
+  <text x="404" y="46" font-size="20" font-weight="700" fill="var(--ka)" text-anchor="end">+</text>
+  <text x="360" y="45" text-anchor="middle" font-size="13" fill="var(--ink)">sumber DC</text>
+  <g id="g2"></g><g id="bk" data-x="272"></g><g id="ba" data-x="448"></g>
+  <text x="272" y="72" text-anchor="middle" font-weight="700" font-size="14" fill="var(--an)">katoda −</text>
+  <text x="448" y="72" text-anchor="middle" font-weight="700" font-size="14" fill="var(--ka)">anoda +</text>
+</svg>
+</div>
+
+<div class="card" id="exp"></div>
+
+<details class="card"><summary><b>Ringkasan konsep</b></summary>
+<p><b>Sel Volta:</b> reaksi redoks spontan menghasilkan listrik. E°sel = E°katoda − E°anoda. Pada konsentrasi bukan 1 M: E = E° − (0,0592/n) log Q.</p>
+<p><b>Elektrolisis:</b> arus listrik memaksa reaksi tidak spontan. Kation menuju katoda, anion menuju anoda. Massa/volume produk mengikuti hukum Faraday: mol zat = (I × t / 96500) / elektron per mol zat.</p>
+<p>Di kedua sel, <b>anoda = oksidasi</b> dan <b>katoda = reduksi</b>. Yang berbeda hanya tanda kutubnya.</p>
+</details>
+</main>
+<script>
+const $=id=>document.getElementById(id),NS="http://www.w3.org/2000/svg";
+const gcd=(a,b)=>b?gcd(b,a%b):a,lcm=(a,b)=>a*b/gcd(a,b);
+const fmt=(v,d=2)=>(v<0?"−":"")+Math.abs(v).toFixed(d).replace(".",",");
+let mode="v",run=false,x=0,T=0,done="";
+
+/* data */
+const M={Mg:["Mg²⁺",2,-2.37,24.3],Al:["Al³⁺",3,-1.66,27],Zn:["Zn²⁺",2,-0.76,65.4],Fe:["Fe²⁺",2,-0.44,55.8],Ni:["Ni²⁺",2,-0.25,58.7],Sn:["Sn²⁺",2,-0.14,118.7],Pb:["Pb²⁺",2,-0.13,207.2],Cu:["Cu²⁺",2,0.34,63.5],Ag:["Ag⁺",1,0.80,108]};
+const COL={Mg:"#b8bfc4",Al:"#c8ccd0",Zn:"#9aa5ad",Fe:"#6f7479",Ni:"#a9adae",Sn:"#b9bcc0",Pb:"#5d6368",Cu:"#c4693a",Ag:"#dfe3e6"};
+const ICOL={Cu:"#2f8fd6",Ni:"#4caf6a",Fe:"#9ac7a0"};
+for(const s of ["an","ka"])for(const k in M)$(s).add(new Option(k+" (E° "+fmt(M[k][2])+" V)",k));
+$("an").value="Zn";$("ka").value="Cu";
+const ION={Na:"Na⁺",K:"K⁺",Cu:"Cu²⁺",Ag:"Ag⁺",H:"H⁺",Cl:"Cl⁻",I:"I⁻",SO4:"SO₄²⁻",NO3:"NO₃⁻"};
+const MET={Na:[23,1,"#c9ccd0"],Cu:[63.5,2,"#c4693a"],Ag:[108,1,"#dfe3e6"],Ni:[58.7,2,"#a9adae"]};
+const ELY={nacl_m:{n:"NaCl (lelehan)",cat:"Na",an:"Cl",molten:1,col:"#efe6c8"},nacl:{n:"NaCl (larutan)",cat:"Na",an:"Cl",col:"#dfe9ee"},cuso4:{n:"CuSO₄ (larutan)",cat:"Cu",an:"SO4",col:"#5aa2d6"},na2so4:{n:"Na₂SO₄ (larutan)",cat:"Na",an:"SO4",col:"#dfe9ee"},ki:{n:"KI (larutan)",cat:"K",an:"I",col:"#dfe9ee"},agno3:{n:"AgNO₃ (larutan)",cat:"Ag",an:"NO3",col:"#dfe9ee"},h2so4:{n:"H₂SO₄ (larutan)",cat:"H",an:"SO4",col:"#e8e6c4"}};
+for(const k in ELY)$("ely").add(new Option(ELY[k].n,k));
+$("ely").value="cuso4";
+
+/* ===== SEL VOLTA ===== */
+const V=0.1,R=10,SPEED_V=6000;
+function volta(){
+  const a=$("an").value,k=$("ka").value;
+  if(a===k)return{same:1};
+  const na=M[a][1],nc=M[k][1],n=lcm(na,nc),E0=M[k][2]-M[a][2];
+  const ca=1+(x/na)/V,cc=Math.max(1-(x/nc)/V,1e-6);
+  const E=E0-(0.0592/n)*Math.log10((ca**(n/na))/(cc**(n/nc)));
+  return{a,k,na,nc,n,E0,ca,cc,E,ok:E0>0};
+}
+function stepV(dt){
+  const v=volta();if(v.same)return;
+  T+=dt*SPEED_V;
+  if(!v.ok)return;
+  if(v.cc<=0.02){done=`Percobaan berhenti otomatis: ${M[v.k][0]} di katoda hampir habis (${fmt(v.cc,3)} M), sehingga reaksi tidak dapat berlanjut.`;setRun(false);return;}
+  x+=Math.max(v.E,0)/R*dt*SPEED_V/96500;
+}
+function drawV(){
+  const v=volta();
+  if(v.same){$("big").textContent="–";$("bl").textContent="Potensial sel";$("stats").innerHTML="";$("vm").textContent="–";
+    $("warn").textContent="Pilih dua logam yang berbeda untuk anoda dan katoda.";$("go").disabled=true;$("exp").innerHTML="<p>Pilih anoda dan katoda yang berbeda untuk memulai.</p>";return;}
+  $("go").disabled=false;
+  $("warn").textContent=v.ok?"":"E°sel bernilai negatif: logam yang kamu pilih sebagai anoda justru lebih sulit teroksidasi daripada katoda.";
+  $("el1").setAttribute("fill",COL[v.a]);$("el2").setAttribute("fill",COL[v.k]);$("dep").setAttribute("fill",COL[v.k]);
+  const pc=1-v.cc;
+  $("el1").setAttribute("width",26-10*pc);$("el1").setAttribute("x",140+5*pc);
+  $("dep").setAttribute("width",26+16*pc);$("dep").setAttribute("x",540-8*pc);$("dep").setAttribute("opacity",pc>0.002?1:0);
+  const op=c=>0.12+0.4*Math.min(c,2)/2;
+  $("s1").setAttribute("fill",ICOL[v.a]||"#9fc5d6");$("s1").setAttribute("opacity",op(v.ca));
+  $("s2").setAttribute("fill",ICOL[v.k]||"#9fc5d6");$("s2").setAttribute("opacity",op(v.cc));
+  $("l1").textContent=`${v.a} dalam ${M[v.a][0]} ${fmt(v.ca,2)} M`;$("l2").textContent=`${v.k} dalam ${M[v.k][0]} ${fmt(v.cc,2)} M`;
+  $("bl").textContent="Potensial sel (E)";$("big").textContent=fmt(v.E)+" V";$("vm").textContent=fmt(v.E)+" V";
+  const I=v.ok?Math.max(v.E,0)/R*1000:0;
+  $("stats").innerHTML=[["Waktu simulasi (dipercepat)",fmt(T/3600,1)+" jam"],["Arus",fmt(I,0)+" mA"],
+    [`Massa ${v.a} (anoda)`,"−"+fmt(x/v.na*M[v.a][3],3)+" g"],[`Massa ${v.k} (katoda)`,"+"+fmt(x/v.nc*M[v.k][3],3)+" g"]]
+    .map(r=>`<div class="st"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("");
+  explainV(v);
+}
+function explainV(v){
+  const A=v.a,K=v.k,ia=M[A][0],ik=M[K][0],n=v.n,pa=n/v.na,pc=n/v.nc;
+  const head=`<p><span class="pill an">Anoda: ${A}</span> E° ${fmt(M[A][2])} V &nbsp; <span class="pill ka">Katoda: ${K}</span> E° ${fmt(M[K][2])} V<br>E°sel = ${fmt(M[K][2])} − (${fmt(M[A][2])}) = <b>${fmt(v.E0)} V</b></p>`;
+  if(!v.ok){
+    $("exp").innerHTML=`<h2>Penjelasan</h2>${head}<p>E°sel negatif berarti reaksi ${A} → ${ia} dengan ${ik} → ${K} <b>tidak berlangsung spontan</b>. Voltmeter menunjuk nilai negatif dan tidak ada arus mengalir${run?" (lihat waktu berjalan tetapi massa tidak berubah)":""}.</p><p>Aturan memilih: anoda adalah logam dengan E° <b>lebih kecil</b>. Coba tukar: ${K} sebagai anoda dan ${A} sebagai katoda.</p>`;return;}
+  let body;
+  if(!run&&x===0&&!done)body=`<p>Siap dijalankan. Saat tombol Mulai ditekan, rangkaian tertutup dan ${A} akan melepas elektron karena E° nya lebih kecil, sedangkan ${ik} menerima elektron.</p>`;
+  else{
+    body=`<ul>
+    <li><b>Kabel:</b> elektron mengalir dari anoda (${A}) ke katoda (${K}). Arah arus listrik berlawanan, dari katoda ke anoda.</li>
+    <li><b>Anoda (oksidasi):</b> <code>${pa>1?pa+" ":""}${A} → ${pa>1?pa+" ":""}${ia} + ${n}e⁻</code>. Elektroda menyusut dan konsentrasi ${ia} naik (kini ${fmt(v.ca,2)} M).</li>
+    <li><b>Katoda (reduksi):</b> <code>${pc>1?pc+" ":""}${ik} + ${n}e⁻ → ${pc>1?pc+" ":""}${K}</code>. Logam ${K} mengendap dan menebalkan elektroda, konsentrasi ${ik} turun (kini ${fmt(v.cc,2)} M)${ICOL[K]?", warna larutan memudar":""}.</li>
+    <li><b>Jembatan garam:</b> anion bergerak ke gelas anoda dan kation ke gelas katoda untuk menetralkan muatan. Tanpa jembatan garam, muatan menumpuk dan arus berhenti.</li>
+    <li><b>Voltmeter:</b> E turun perlahan dari E° karena Q = [${ia}]/[${ik}] membesar (persamaan Nernst).</li></ul>`;
+    if(!run)body+=`<p><b>${done?"Berhenti:":"Dihentikan:"}</b> ${done||"saklar dibuka sehingga elektron tidak lagi mengalir dan reaksi berhenti. Voltmeter masih menunjukkan E yang tersisa karena kedua setengah sel masih punya perbedaan potensial."} Total elektron yang berpindah: ${fmt(x,4)} mol.</p>`;
+  }
+  $("exp").innerHTML=`<h2>Penjelasan</h2>${head}${body}`;
+}
+
+/* ===== ELEKTROLISIS ===== */
+const SPEED_E=120;
+function elek(){
+  const e=ELY[$("ely").value],an=$("ea").value,I=+$("cur").value,mol=I*T/96500;
+  const why=[];let K,A;
+  if(e.molten||["Cu","Ag"].includes(e.cat)){
+    const[Ar,z,c]=MET[e.cat];K={eq:`${ION[e.cat]} + ${z}e⁻ → ${e.cat}`,mol:mol/z,Ar,dep:c,name:e.cat};
+    why.push(e.molten?`Tanpa air, ${ION[e.cat]} satu-satunya yang dapat direduksi.`:`${ION[e.cat]} lebih mudah direduksi daripada air (E° ${e.cat==="Cu"?"+0,34":"+0,80"} V), jadi logam ${e.cat} mengendap.`);
+  }else if(e.cat==="H"){K={eq:"2H⁺ + 2e⁻ → H₂",mol:mol/2,gas:"#fff",name:"H₂"};why.push("H⁺ dari asam langsung direduksi menjadi gas H₂.");}
+  else{K={eq:"2H₂O + 2e⁻ → H₂ + 2OH⁻",mol:mol/2,gas:"#fff",name:"H₂",oh:1};why.push(`${ION[e.cat]} sulit direduksi dalam larutan (E° sangat negatif), sehingga air yang direduksi.`);}
+  if(an!=="C"){const[Ar,z]=MET[an];A={eq:`${an} → ${an}${z>1?"²⁺":"⁺"} + ${z}e⁻`,mol:mol/z,Ar,diss:1,name:an};why.push(`Anoda ${an} bersifat aktif: lebih mudah teroksidasi daripada air dan anion, sehingga elektroda ikut larut.`);}
+  else if(["Cl","I"].includes(e.an)){const X=e.an;A={eq:`2${ION[X]} → ${X}₂ + 2e⁻`,mol:mol/2,name:X+"₂"};
+    if(X==="Cl")A.gas="#c9d96a";else{A.Ar=254;A.liq=1;}
+    why.push(`${ION[X]} lebih mudah dioksidasi daripada air, sehingga terbentuk ${X}₂.`);}
+  else{A={eq:"2H₂O → O₂ + 4H⁺ + 4e⁻",mol:mol/4,gas:"#fff",name:"O₂",h:1};why.push(`${ION[e.an]} sudah berada pada bilangan oksidasi tertinggi, tidak dapat dioksidasi. Air yang dioksidasi.`);}
+  return{e,an,I,mol,K,A,why};
+}
+function stepE(dt){T+=dt*SPEED_E;}
+const amt=o=>o.gas?fmt(o.mol*22400,0)+" mL gas":fmt(o.mol*o.Ar,3)+" g";
+function drawE(){
+  const s=elek(),{e,an,K,A}=s;
+  $("curv").textContent=fmt(s.I,1);$("warn").textContent="";$("go").disabled=false;
+  $("sol").setAttribute("fill",e.col);
+  if(s.e.cat==="Cu"&&an==="C"&&T>0)$("sol").setAttribute("opacity",Math.max(.12,.55-s.mol*1.0));else $("sol").setAttribute("opacity",.55);
+  $("ela").setAttribute("fill",MET[an]?MET[an][2]:"#3b3b3b");
+  $("elk").setAttribute("fill",$("ek").value==="Cu"?"#c4693a":"#3b3b3b");
+  const d=$("depE");d.setAttribute("fill",K.dep&&T>0?K.dep:"none");d.setAttribute("stroke",K.dep&&T>0?"#777":"none");
+  const g=Math.min(1,s.mol*20);d.setAttribute("width",26+14*g);d.setAttribute("x",258-7*g);
+  bub($("bk"),K.gas);bub($("ba"),A.gas);
+  $("bl").textContent="Muatan yang mengalir";$("big").textContent=fmt(s.I*T,0)+" C";
+  $("stats").innerHTML=[["Waktu simulasi",fmt(T/60,1)+" menit"],["Elektron",fmt(s.mol,4)+" mol"],
+    ["Katoda: "+K.name,amt(K)],["Anoda: "+A.name,A.diss?amt(A)+" larut":amt(A)]].map(r=>`<div class="st"><span>${r[0]}</span><b>${r[1]}</b></div>`).join("");
+  const obs=[];
+  obs.push(K.dep?(e.cat==="Cu"?"katoda tertutup endapan merah kecokelatan":e.cat==="Ag"?"katoda tertutup endapan perak keabuan":"logam Na cair terbentuk di katoda"):"gelembung H₂ tak berwarna di katoda"+(K.oh?"; fenolftalein di katoda menjadi merah muda":""));
+  obs.push(A.diss?`anoda ${an} menyusut`:A.name==="Cl₂"?"gas Cl₂ kuning kehijauan berbau menyengat di anoda":A.name==="I₂"?"larutan di anoda cokelat (I₂), amilum menjadi biru-hitam":"gelembung O₂ di anoda dan larutan di sekitarnya menjadi asam");
+  if(an==="Cu"&&e.cat==="Cu")obs.push("warna biru larutan tetap karena Cu²⁺ yang larut sama banyak dengan yang mengendap");
+  if(an==="C"&&e.cat==="Cu"&&e.an==="SO4")obs.push("warna biru memudar karena Cu²⁺ terus berkurang");
+  const head=`<p><span class="pill an">Katoda (−)</span> <code>${K.eq}</code><br><span class="pill ka">Anoda (+)</span> <code>${A.eq}</code></p><p class="mut">${s.why.join(" ")}</p>`;
+  let body;
+  if(!run&&T===0)body=`<p>Siap dijalankan. Setelah Mulai ditekan, sumber DC mendorong elektron dari anoda ke katoda. Reaksi di atas dipaksa terjadi walaupun tidak spontan.</p>`;
+  else{
+    body=`<ul><li><b>Kabel dan sumber DC:</b> elektron dipompa dari anoda ke katoda (${fmt(s.I,1)} A, total ${fmt(s.mol,4)} mol elektron).</li>
+    <li><b>Larutan:</b> ${e.molten?"ion Na⁺ bergerak ke katoda dan Cl⁻ ke anoda":"kation bergerak ke katoda dan anion ke anoda"}, sehingga arus tetap tertutup di dalam sel.</li>
+    <li><b>Hasil (hukum Faraday):</b> mol zat = mol elektron dibagi elektron per mol zat. Di katoda terbentuk ${amt(K)} ${K.name}, di anoda ${A.diss?amt(A)+" "+A.name+" larut":amt(A)+" "+A.name}.</li>
+    <li><b>Pengamatan:</b> ${obs.join("; ")}.</li></ul>`;
+    if(!run)body+=`<p><b>Dihentikan:</b> sumber DC dimatikan sehingga elektron berhenti mengalir dan produk tidak bertambah lagi. Hasil di atas adalah jumlah yang terbentuk sampai ${fmt(T/60,1)} menit.</p>`;
+  }
+  $("exp").innerHTML=`<h2>Penjelasan</h2>${head}${body}`;
+}
+function bub(g,col){
+  if(g.dataset.c===(col||""))return;g.dataset.c=col||"";g.innerHTML="";if(!col)return;
+  for(let i=0;i<6;i++){const c=document.createElementNS(NS,"circle");
+    c.setAttribute("cx",+g.dataset.x-10+(i%3)*10);c.setAttribute("cy",250-(i%2)*10);c.setAttribute("r",4);
+    c.setAttribute("fill",col);c.setAttribute("stroke","#888");c.setAttribute("class","bub");c.style.animationDelay=(i*0.35)+"s";g.appendChild(c);}
+}
+
+/* ===== kontrol umum ===== */
+function setRun(b){run=b;$("go").textContent=b?"Hentikan percobaan":(x>0||T>0?"Lanjutkan percobaan":"Mulai percobaan");$("go").classList.toggle("stop",b);
+  $("sv").classList.toggle("run",b);$("se").classList.toggle("run",b);
+  ["an","ka","ely","ea","ek","cur"].forEach(i=>$(i).disabled=b);}
+function reset(){setRun(false);x=0;T=0;done="";$("go").textContent="Mulai percobaan";}
+$("go").onclick=()=>{if(run)setRun(false);else{done="";setRun(true);}};
+$("rs").onclick=reset;
+["an","ka","ely","ea","ek","cur"].forEach(i=>$(i).addEventListener("input",reset));
+function setMode(m){mode=m;reset();$("tv").setAttribute("aria-selected",m==="v");$("te").setAttribute("aria-selected",m==="e");
+  $("cv").hidden=m!=="v";$("ce").hidden=m!=="e";$("sv").hidden=m!=="v";$("se").hidden=m!=="e";}
+$("tv").onclick=()=>setMode("v");$("te").onclick=()=>setMode("e");
+
+/* animasi elektron */
+const PV=[[153,90],[153,40],[300,40],[420,40],[553,40],[553,90]];
+const PE=[[448,80],[448,40],[420,40],[300,40],[272,40],[272,80]];
+function mk(g){for(let i=0;i<10;i++){const c=document.createElementNS(NS,"circle");c.setAttribute("r",5);c.setAttribute("class","e");g.appendChild(c);}}
+mk($("g1"));mk($("g2"));
+function pos(P,t){const L=[];let tot=0;for(let i=0;i<P.length-1;i++){const d=Math.hypot(P[i+1][0]-P[i][0],P[i+1][1]-P[i][1]);L.push(d);tot+=d;}
+  let d=t*tot;for(let i=0;i<L.length;i++){if(d<=L[i]){const r=d/L[i];return[P[i][0]+(P[i+1][0]-P[i][0])*r,P[i][1]+(P[i+1][1]-P[i][1])*r];}d-=L[i];}return P[P.length-1];}
+function anim(g,P,on,ph){[...g.children].forEach((c,i)=>{
+  if(!on){c.setAttribute("opacity",0);return;}
+  const p=pos(P,((i/10)+ph)%1),inBox=p[1]===40&&p[0]>300&&p[0]<420;
+  c.setAttribute("opacity",inBox?0:1);c.setAttribute("cx",p[0]);c.setAttribute("cy",p[1]);});}
+  let last=performance.now(),ph=0;
+function frame(now){
+  const dt=Math.min((now-last)/1000,0.1);last=now;
+  if(run){ph=(ph+dt*0.25)%1;mode==="v"?stepV(dt):stepE(dt);}
+  if(mode==="v"){drawV();const v=volta();anim($("g1"),PV,run&&!v.same&&v.ok,ph);}
+  else{drawE();anim($("g2"),PE,run,ph);}
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
